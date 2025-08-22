@@ -4,22 +4,34 @@ from pathlib import Path
 
 import joblib
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 
 from dataset import load_bookings
 from model import build_model
 
 
+def split_bookings(features, labels, train_size, seed=42):
+    """Split so that identical bookings never appear in both train and test.
+
+    Whole groups are assigned at once, so the training size is approximate.
+    """
+    groups = features.groupby(list(features.columns), sort=False, dropna=False).ngroup()
+    splitter = GroupShuffleSplit(n_splits=1, train_size=train_size / len(features),
+                                 random_state=seed)
+    train, test = next(splitter.split(features, labels, groups))
+    return features.iloc[train], features.iloc[test], labels.iloc[train], labels.iloc[test]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", default="data/Hotel Reservations.csv")
-    p.add_argument("--train-size", type=int, default=25000)
+    p.add_argument("--train-size", type=int, default=25000,
+                   help="approximate number of training bookings")
     p.add_argument("--output", default="artifacts/model.joblib")
     args = p.parse_args()
 
     features, labels = load_bookings(args.data)
-    x_train, x_test, y_train, y_test = train_test_split(
-        features, labels, train_size=args.train_size, stratify=labels, random_state=42)
+    x_train, x_test, y_train, y_test = split_bookings(features, labels, args.train_size)
     print(f"Training on {len(x_train)} bookings, testing on {len(x_test)}")
     model = build_model().fit(x_train, y_train)
 
