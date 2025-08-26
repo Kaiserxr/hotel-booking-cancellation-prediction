@@ -7,7 +7,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.model_selection import GroupShuffleSplit
 
 from dataset import load_bookings
-from model import build_model
+from model import TUNED, build_model
 
 
 def split_bookings(features, labels, train_size, seed=42):
@@ -33,7 +33,7 @@ def main():
     features, labels = load_bookings(args.data)
     x_train, x_test, y_train, y_test = split_bookings(features, labels, args.train_size)
     print(f"Training on {len(x_train)} bookings, testing on {len(x_test)}")
-    model = build_model().fit(x_train, y_train)
+    model = build_model(**TUNED).fit(x_train, y_train)
 
     predicted = model.predict(x_test)
     baseline = max(y_test.mean(), 1 - y_test.mean())
